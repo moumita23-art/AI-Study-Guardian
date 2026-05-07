@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represents a parent or child user in the system.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["parent", "child"] },
+        "parentId": { "type": "string", "description": "The UID of the parent if the user is a child." },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "subscriptionPlan": { "type": "string", "enum": ["free", "premium", "ultimate"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Session": {
+      "title": "Study Session",
+      "description": "A study session record for a child.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "childId": { "type": "string" },
+        "parentId": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "focusScore": { "type": "number" },
+        "distractionsCount": { "type": "integer" },
+        "lastActiveAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["childId", "parentId", "startTime", "status"]
+    },
+    "Alert": {
+      "title": "Alert",
+      "description": "An alert triggered by a distraction during a study session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "childId": { "type": "string" },
+        "parentId": { "type": "string" },
+        "type": { "type": "string", "enum": ["phone_detected", "away", "sleeping", "tab_switch", "other"] },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "message": { "type": "string" },
+        "screenshotUrl": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "childId", "parentId", "type", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles for parents and children."
+    },
+    "sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Active and past study sessions."
+    },
+    "alerts/{alertId}": {
+      "schema": "Alert",
+      "description": "Alerts generated during sessions."
+    }
+  }
+}

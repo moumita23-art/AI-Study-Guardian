@@ -1,0 +1,6 @@
+{
+  "name": "AI Study Guardian",
+  "description": "An AI-powered study monitoring app that tracks child focus, detects distractions using camera AI, and provides parents with real-time insights and alerts.",
+  "requestFramePermissions": ["camera", "microphone", "display-capture"],
+  "majorCapabilities": ["AI Monitoring", "Parent Dashboard", "Smart Alerts", "Study Chatbot"]
+}

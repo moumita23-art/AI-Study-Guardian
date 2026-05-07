@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isParentOf(childData) { return isSignedIn() && request.auth.uid == childData.parentId; }
+
+    function isValidUser(data) {
+      return data.uid is string &&
+             data.email is string &&
+             data.role in ['parent', 'child'] &&
+             data.displayName is string &&
+             data.subscriptionPlan in ['free', 'premium'] &&
+             data.createdAt is timestamp &&
+             (!('photoURL' in data) || data.photoURL is string || data.photoURL == null) &&
+             (!('parentId' in data) || data.parentId is string || data.parentId == null);
+    }
+
+    function isValidSession(data) {
+      return data.childId is string &&
+             data.parentId is string &&
+             data.startTime is timestamp &&
+             data.status in ['active', 'completed'] &&
+             data.focusScore is number &&
+             data.distractionsCount is int;
+    }
+
+    function isValidAlert(data) {
+      return data.sessionId is string &&
+             data.childId is string &&
+             data.parentId is string &&
+             data.type is string &&
+             data.timestamp is timestamp;
+    }
+
+    // --- Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.parentId == request.auth.uid);
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming());
+      allow update: if isSignedIn() && isOwner(userId) && (
+        // Action: Reset (Removing role/parentId)
+        (!('role' in incoming())) ||
+        // Action: Role Selection/Registration
+        (isValidUser(incoming()) && (existing().get('role', null) == null || existing().get('role', null) == '')) ||
+        // Action: Update Profile
+        (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'subscriptionPlan']))
+      );
+    }
+
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn() && (resource.data.childId == request.auth.uid || resource.data.parentId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.childId == request.auth.uid || resource.data.parentId == request.auth.uid);
+      allow create: if isSignedIn() && (incoming().childId == request.auth.uid || incoming().parentId == request.auth.uid) && isValidSession(incoming());
+      allow update: if isSignedIn() && (resource.data.childId == request.auth.uid || resource.data.parentId == request.auth.uid) && isValidSession(incoming());
+    }
+
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() && (resource.data.childId == request.auth.uid || resource.data.parentId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.childId == request.auth.uid || resource.data.parentId == request.auth.uid);
+      allow create: if isSignedIn() && (incoming().childId == request.auth.uid || incoming().parentId == request.auth.uid) && isValidAlert(incoming());
+    }
+  }
+}
